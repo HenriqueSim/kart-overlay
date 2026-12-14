@@ -1,0 +1,10 @@
+numpy==2.4.6
+pillow==13.0.0
+imageio-ffmpeg==0.8.2
+pypdfium2==5.15.2
+opencv-python==5.1.0.95; sys_platform == "win32"
+onnxruntime-directml==1.24.4; sys_platform == "win32"
+# the newest ones that still run on macOS 14, and on Intel Macs
+opencv-python==5.0.0.93; sys_platform == "darwin"
+onnxruntime==1.32.0; sys_platform == "darwin" and platform_machine == "arm64"
+onnxruntime==1.23.2; sys_platform == "darwin" and platform_machine == "x86_64"

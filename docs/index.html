@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kart Overlay</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Free app that adds your race position and lap times to your kart videos. Windows and Mac.">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,600;0,700;1,800&display=swap">
+<style>
+:root{color-scheme:light;--red:#d90600;--ink:#16161d;--tar:#24242c;--soft:#55555f;--rule:#d9d9de}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 Barlow,Bahnschrift,"DIN Alternate",Arial,sans-serif;overflow-x:clip}
+[lang=pt] [data-l=en],[lang=en] [data-l=pt]{display:none}
+.band{padding:clamp(40px,5vw,76px) max(5vw,20px)}
+.in{max-width:1180px;margin:auto}
+h1,h2,h3{font-style:italic;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(40px,5.4vw,68px)}
+h2{font-size:clamp(30px,3.4vw,42px)}
+h3{font-size:22px}
+p{margin:0;max-width:62ch}
+a{color:inherit}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #1b6cff;outline-offset:3px}
+
+.hero{background:var(--red);color:#fff;padding:18px 0 0 max(5vw,20px)}
+.top{display:flex;justify-content:space-between;align-items:center;padding-right:max(5vw,20px)}
+.top img{display:block}
+.lang{display:flex}
+.lang button{font:600 16px Barlow,Arial,sans-serif;min-width:48px;min-height:44px;background:none;border:0;border-bottom:3px solid transparent;color:#fff;cursor:pointer}
+.lang button[aria-pressed=true]{border-color:#fff}
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(24px,4vw,60px);align-items:center;padding:clamp(20px,3vw,44px) 0 clamp(36px,4vw,60px)}
+.split p{font-size:20px;margin:18px 0 28px}
+.go{display:inline-flex;align-items:center;min-height:60px;padding:12px 30px;background:#fff;color:var(--ink);text-decoration:none;font-weight:700;font-size:20px;line-height:1.25;transform:skewX(-8deg)}
+.go>span{transform:skewX(8deg)}.go small{display:block}
+.go small{font-weight:400;font-size:15px;color:var(--soft)}
+.go:hover{background:var(--ink);color:#fff}.go:hover small{color:#cfcfd6}
+.other{display:block;margin-top:16px;font-size:16px}
+.film{position:relative;aspect-ratio:16/9;overflow:hidden;background:#7db7df}
+.film svg,.film img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.kerb{height:20px;background:repeating-linear-gradient(100deg,#fff 0 60px,var(--red) 60px 120px)}
+
+.get{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:3px solid var(--ink);margin-top:30px}
+.get>div{padding:24px 24px 4px 0}
+.get>div+div{padding-left:24px;border-left:1px solid var(--rule)}
+.get p{margin:8px 0 18px;color:var(--soft)}
+.dl{display:inline-block;background:var(--red);color:#fff;font-weight:700;padding:11px 22px;min-height:46px;text-decoration:none}
+.dl:hover{background:var(--ink)}
+.dl.off{background:#e6e6ea;color:#55555f;pointer-events:none}
+.size{display:block;font-size:15px;color:var(--soft);margin-top:8px;min-height:24px}
+
+.dark{background:var(--tar);color:#fff}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,5vw,72px);margin-top:28px}
+.dark p{color:#d6d6de}
+ol{margin:16px 0 0;padding-left:1.3em}
+li{margin:10px 0;padding-left:.3em}
+li::marker{font-weight:700}
+.note{margin-top:18px;font-size:16px}
+.lead{margin-top:14px;font-size:19px}
+
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;list-style:none;padding:0;margin-top:30px;counter-reset:n}
+.steps li{margin:0;padding:18px 0 0;border-top:3px solid var(--red)}
+.steps p{margin-top:8px;color:var(--soft)}
+details{border-top:1px solid var(--rule)}
+details:last-child{border-bottom:1px solid var(--rule)}
+summary{cursor:pointer;font-weight:700;font-size:19px;padding:15px 0}
+details p{padding:0 0 18px;color:var(--soft)}
+.faq{margin-top:26px}
+footer{background:var(--ink);color:#d6d6de;font-size:16px}
+footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between}
+@media(max-width:860px){
+ .hero{padding-right:0}
+ .split{grid-template-columns:minmax(0,1fr)}
+ .split>div:first-child{padding-right:20px}
+ .get,.two{grid-template-columns:minmax(0,1fr)}
+ .get>div,.get>div+div{padding:22px 0;border-left:0;border-bottom:1px solid var(--rule)}
+ .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:480px){.steps{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="top">
+    <img src="icon.png" width="52" height="52" alt="">
+    <div class="lang">
+      <button id="to-pt" type="button" lang="pt" aria-label="Português">PT</button>
+      <button id="to-en" type="button" lang="en" aria-label="English">EN</button>
+    </div>
+  </div>
+  <div class="split">
+    <div>
+      <h1>Kart Overlay</h1>
+      <p><span data-l="pt">Põe a tua posição e os teus tempos por volta nos vídeos das corridas de kart, ao estilo da F1. Grátis.</span><span data-l="en">Adds your position and lap times to your kart race videos, F1 style. Free.</span></p>
+      <a class="go" id="main" href="#get"><span><span data-l="pt">Descarregar</span><span data-l="en">Download</span><small id="main-for"></small></span></a>
+      <a class="other" href="#get"><span data-l="pt">Todas as versões</span><span data-l="en">All versions</span></a>
+    </div>
+    <div class="film">
+      <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="View from a kart on the track">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b97cf"/><stop offset="1" stop-color="#cfe7f3"/></linearGradient>
+          <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b8b90"/><stop offset="1" stop-color="#55555c"/></linearGradient>
+          <linearGradient id="visor" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd24a"/><stop offset="1" stop-color="#e88d12"/></linearGradient>
+        </defs>
+        <rect width="1600" height="420" fill="url(#sky)"/>
+        <path d="M0 345Q160 300 330 335T700 320T1090 330T1600 300V430H0Z" fill="#8db39a"/>
+        <path d="M0 385Q70 330 150 370Q210 325 300 372Q390 335 470 380L760 392H900Q1000 360 1080 378Q1170 325 1260 372Q1350 320 1440 368Q1530 330 1600 360V440H0Z" fill="#4e7d4f"/>
+        <rect y="405" width="1600" height="495" fill="#77a052"/>
+        <path d="M0 470L600 418H980L1600 500V560L980 430H620L0 520Z" fill="#8fb565"/>
+        <path d="M760 410H930C1000 450 1260 600 1600 790V900H0V760C330 600 620 480 760 410Z" fill="url(#road)"/>
+        <path d="M760 410C620 480 330 600 0 760" fill="none" stroke="#fff" stroke-width="20"/>
+        <path d="M930 410C1000 450 1260 600 1600 790" fill="none" stroke="#fff" stroke-width="30"/>
+        <path d="M930 410C1000 450 1260 600 1600 790" fill="none" stroke="#d90600" stroke-width="30" stroke-dasharray="46 46"/>
+        <path d="M850 900C880 700 862 520 842 412" fill="none" stroke="#3f3f46" stroke-width="34" opacity=".28"/>
+        <g>
+          <ellipse cx="1005" cy="622" rx="190" ry="20" fill="#2d2d33" opacity=".45"/>
+          <rect x="832" y="545" width="58" height="76" rx="12" fill="#17171c"/><rect x="1120" y="545" width="58" height="76" rx="12" fill="#17171c"/>
+          <path d="M872 530H1138L1162 596H848Z" fill="#1c4fa8"/><path d="M1020 530H1138L1162 596H1030Z" fill="#153c82"/>
+          <rect x="862" y="590" width="286" height="18" rx="9" fill="#c9c9d1"/>
+          <path d="M940 548Q930 448 1005 440Q1080 448 1070 548Z" fill="#e9e9ee"/><path d="M1010 440Q1080 448 1070 548H1024Z" fill="#c3c3cd"/>
+          <text x="1004" y="520" text-anchor="middle" font-family="Barlow,Arial,sans-serif" font-style="italic" font-weight="800" font-size="50" fill="#16161d">12</text>
+          <circle cx="1005" cy="404" r="49" fill="#d90600"/><path d="M1012 356A49 49 0 0 1 1010 453Q1040 405 1012 356Z" fill="#a20400"/>
+          <path d="M957 412H1053" stroke="#fff" stroke-width="11"/>
+        </g>
+        <g>
+          <path d="M520 900Q560 800 700 786H1010Q1150 800 1190 900Z" fill="#1d1d25"/>
+          <path d="M700 786H1010Q1080 792 1120 822L600 822Q640 790 700 786Z" fill="#34343f"/>
+          <path d="M610 900C600 770 700 716 855 716S1110 770 1100 900" fill="none" stroke="#0f0f14" stroke-width="40"/>
+          <path d="M622 812C650 752 730 728 855 728" fill="none" stroke="#4a4a57" stroke-width="7"/>
+          <path d="M470 900Q520 800 600 782Q662 776 676 820Q684 862 640 900Z" fill="#d90600"/><path d="M600 782Q662 776 676 820Q650 806 612 822Z" fill="#ff4a3d"/>
+          <path d="M1240 900Q1190 800 1110 782Q1048 776 1034 820Q1026 862 1070 900Z" fill="#b30500"/><path d="M1110 782Q1048 776 1034 820Q1060 806 1098 822Z" fill="#e2231a"/>
+        </g>
+      </svg>
+      <picture>
+        <source srcset="example-still.webp" media="(prefers-reduced-motion:reduce)">
+        <img src="example.webp" width="1280" height="720" alt="Position badge, names of the drivers around you, lap timer and a new best lap banner">
+      </picture>
+    </div>
+  </div>
+</header>
+<div class="kerb"></div>
+
+<main>
+<section class="band" id="get"><div class="in">
+  <h2><span data-l="pt">Descarregar</span><span data-l="en">Download</span></h2>
+  <p class="lead" id="state" role="status"></p>
+  <div class="get">
+    <div><h3>Windows</h3>
+      <p><span data-l="pt">Windows 10 ou 11, 64 bits.</span><span data-l="en">Windows 10 or 11, 64-bit.</span></p>
+      <a class="dl" data-file="Kart-Overlay-Windows.exe" href="#get"><span data-l="pt">Versão Windows</span><span data-l="en">Windows version</span></a><span class="size"></span></div>
+    <div><h3>Mac M1+</h3>
+      <p><span data-l="pt">M1 ou mais recente, macOS 14 ou superior.</span><span data-l="en">M1 or newer, macOS 14 or later.</span></p>
+      <a class="dl" data-file="Kart-Overlay-Mac-Apple.dmg" href="#get"><span data-l="pt">Versão Mac M1+</span><span data-l="en">Mac M1+ version</span></a><span class="size"></span></div>
+    <div><h3>Mac Intel</h3>
+      <p><span data-l="pt">Macs mais antigos, macOS 14 ou superior.</span><span data-l="en">Older Macs, macOS 14 or later.</span></p>
+      <a class="dl" data-file="Kart-Overlay-Mac-Intel.dmg" href="#get"><span data-l="pt">Versão Mac Intel</span><span data-l="en">Mac Intel version</span></a><span class="size"></span></div>
+  </div>
+  <p class="note"><span data-l="pt">Não sabes qual é o teu Mac? Menu Apple &gt; Acerca deste Mac. Se disser "Chip", é Apple. Se disser "Processador", é Intel.</span><span data-l="en">Not sure which Mac you have? Apple menu &gt; About This Mac. "Chip" means Apple, "Processor" means Intel.</span></p>
+</div></section>
+
+<section class="band dark" id="open"><div class="in">
+  <h2><span data-l="pt">A primeira vez que abres</span><span data-l="en">The first time you open it</span></h2>
+  <p class="lead"><span data-l="pt">O computador vai avisar que não conhece esta app. É normal: é um projeto entre amigos, sem o certificado pago que evita o aviso. Só acontece uma vez.</span><span data-l="en">Your computer will warn you that it does not know this app. That is expected: it is a project between friends, without the paid certificate that avoids the warning. It happens only once.</span></p>
+  <div class="two">
+    <div><h3>Windows</h3>
+      <ol data-l="pt"><li>Abre o ficheiro descarregado.</li><li>Em "O Windows protegeu o seu PC", carrega em <b>Mais informações</b>.</li><li>Carrega em <b>Executar mesmo assim</b>.</li><li>Segue a instalação. O Kart Overlay fica no menu Iniciar.</li></ol>
+      <ol data-l="en"><li>Open the downloaded file.</li><li>At "Windows protected your PC", click <b>More info</b>.</li><li>Click <b>Run anyway</b>.</li><li>Follow the installer. Kart Overlay is then in your Start menu.</li></ol>
+      <p class="note"><span data-l="pt">Se o browser não guardar o ficheiro, abre a lista de transferências, carrega em "..." e escolhe <b>Manter</b>.</span><span data-l="en">If the browser does not keep the file, open the downloads list, click "..." and choose <b>Keep</b>.</span></p></div>
+    <div><h3>Mac</h3>
+      <ol data-l="pt"><li>Abre o ficheiro e arrasta o Kart Overlay para <b>Applications</b>.</li><li>Abre a app. No aviso, carrega em <b>OK</b>.</li><li>Vai a <b>Definições do Sistema &gt; Privacidade e segurança</b> e desce até ao fim.</li><li>Carrega em <b>Abrir mesmo assim</b> e confirma.</li></ol>
+      <ol data-l="en"><li>Open the file and drag Kart Overlay to <b>Applications</b>.</li><li>Open the app. At the warning, click <b>Done</b>.</li><li>Go to <b>System Settings &gt; Privacy &amp; Security</b> and scroll to the bottom.</li><li>Click <b>Open Anyway</b> and confirm.</li></ol></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2><span data-l="pt">Do vídeo ao resultado</span><span data-l="en">From video to result</span></h2>
+  <ol class="steps">
+    <li><h3><span data-l="pt">Escolhe o vídeo</span><span data-l="en">Choose the video</span></h3><p><span data-l="pt">Câmara no capacete ou no peito, virada para a frente. Escreve a posição em que partiste.</span><span data-l="en">Helmet or chest camera, facing forward. Type the position you started from.</span></p></li>
+    <li><h3><span data-l="pt">Encontra as ultrapassagens</span><span data-l="en">Find the overtakes</span></h3><p><span data-l="pt">A app vê a corrida toda e conta quem passaste e quem te passou.</span><span data-l="en">The app watches the whole race and counts who you passed and who passed you.</span></p></li>
+    <li><h3><span data-l="pt">Confirma com os PDFs</span><span data-l="en">Check with the PDFs</span></h3><p><span data-l="pt">Com as folhas de tempos e resultados da Apex Timing, confirma a tua posição em cada volta.</span><span data-l="en">With the lap times and results sheets from Apex Timing, it checks your position on every lap.</span></p></li>
+    <li><h3><span data-l="pt">Exporta</span><span data-l="en">Export</span></h3><p><span data-l="pt">Recebes um vídeo transparente. No DaVinci Resolve, põe-no na faixa por cima da corrida.</span><span data-l="en">You get a transparent video. In DaVinci Resolve, put it on the track above your race.</span></p></li>
+  </ol>
+  <div class="faq">
+    <details><summary><span data-l="pt">Os meus vídeos vão para a internet?</span><span data-l="en">Are my videos sent anywhere?</span></summary><p><span data-l="pt">Não. Tudo é feito no teu computador, e a app funciona sem internet.</span><span data-l="en">No. Everything happens on your computer, and the app works without internet.</span></p></details>
+    <details><summary><span data-l="pt">Quanto tempo demora?</span><span data-l="en">How long does it take?</span></summary><p><span data-l="pt">Uma corrida de 16 minutos demorou cerca de 7 minutos a analisar num PC com uma placa RTX 3050. Sem placa gráfica demora bastante mais.</span><span data-l="en">A 16 minute race took about 7 minutes to analyse on a PC with an RTX 3050 graphics card. Without a graphics card it takes a lot longer.</span></p></details>
+    <details><summary><span data-l="pt">Acerta sempre nas ultrapassagens?</span><span data-l="en">Does it always get the overtakes right?</span></summary><p><span data-l="pt">Não. Karts dobrados e confusões na partida podem enganá-la. Podes corrigir cada momento na app, e os PDFs mostram em que volta está o erro.</span><span data-l="en">No. Lapped karts and crowded starts can fool it. You can correct every moment in the app, and the PDFs show which lap is wrong.</span></p></details>
+    <details><summary><span data-l="pt">O Windows bloqueou e não há "Executar mesmo assim"</span><span data-l="en">Windows blocked it and there is no "Run anyway"</span></summary><p><span data-l="pt">Alguns PCs novos têm o Controlo de Aplicações Inteligente ligado, que só aceita apps com certificado. Nesse PC não vai funcionar; usa outro.</span><span data-l="en">Some new PCs have Smart App Control turned on, which only accepts apps with a certificate. It will not work on that PC, so use another one.</span></p></details>
+    <details><summary><span data-l="pt">Como atualizo?</span><span data-l="en">How do I update?</span></summary><p><span data-l="pt">Descarrega e instala outra vez. Os teus projetos ficam guardados.</span><span data-l="en">Download and install it again. Your projects are kept.</span></p></details>
+  </div>
+</div></section>
+</main>
+
+<footer class="band" style="padding-block:28px"><div class="in">
+  <span><span data-l="pt">Os nomes no exemplo são inventados.</span><span data-l="en">The names in the example are made up.</span></span>
+  <a id="code" href="https://github.com"><span data-l="pt">Código e ajuda no GitHub</span><span data-l="en">Code and help on GitHub</span></a>
+</div></footer>
+
+<script>
+{
+  // https://USER.github.io/REPO/ tells which repository the downloads are in
+  const user = location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : '';
+  const repo = location.pathname.split('/').filter(Boolean)[0] || user + '.github.io';
+  const home = user ? `https://github.com/${user}/${repo}` : '';
+  const $ = id => document.getElementById(id);
+  const links = [...document.querySelectorAll('.dl')];
+  const ua = navigator.userAgent, phone = /Android|iPhone|iPad/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1);
+  const here = phone ? '' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : '';
+  const words = {
+    pt: {Windows: 'para Windows', Mac: 'para Mac', '': 'Windows e Mac', phone: 'Abre esta página no computador para instalar a app.',
+         wait: 'As versões ainda estão a ser preparadas. Volta daqui a pouco.', soon: 'Ainda não disponível', version: 'Versão'},
+    en: {Windows: 'for Windows', Mac: 'for Mac', '': 'Windows and Mac', phone: 'Open this page on a computer to install the app.',
+         wait: 'The downloads are still being prepared. Come back in a little while.', soon: 'Not available yet', version: 'Version'}
+  };
+  let release;                                   // undefined: not known, null: nothing published yet
+  const show = () => {
+    const lang = document.documentElement.lang, w = words[lang];
+    for (const l of ['pt', 'en']) $('to-' + l).setAttribute('aria-pressed', l === lang);
+    $('main-for').textContent = w[here];
+    $('state').textContent = release === null ? w.wait : phone ? w.phone
+      : release ? `${w.version} ${release.tag_name.replace(/^v/, '')}, ${new Date(release.published_at).toLocaleDateString(lang === 'pt' ? 'pt-PT' : 'en-GB')}` : '';
+    for (const a of links) {
+      const file = release && release.assets.find(x => x.name === a.dataset.file);
+      const off = release === null || (release && !file);
+      a.classList.toggle('off', off);
+      a.setAttribute('aria-disabled', !!off);
+      a.tabIndex = off ? -1 : 0;
+      a.href = off || !home ? '#get' : `${home}/releases/latest/download/${a.dataset.file}`;
+      a.nextElementSibling.textContent = off ? w.soon : file ? `${Math.round(file.size / 1e6)} MB` : '';
+    }
+    // Windows has one version, so the big button can start it at once; Mac owners choose their chip
+    $('main').href = here === 'Windows' ? links[0].href : '#get';
+  };
+  const speak = lang => {
+    document.documentElement.lang = lang;
+    try { localStorage.setItem('lang', lang); } catch {}
+    show();
+  };
+  let saved;
+  try { saved = localStorage.getItem('lang'); } catch {}
+  $('to-pt').onclick = () => speak('pt');
+  $('to-en').onclick = () => speak('en');
+  if (home) $('code').href = home;
+  document.documentElement.lang = saved || (navigator.language.startsWith('pt') ? 'pt' : 'en');
+  show();
+  if (home) fetch(`https://api.github.com/repos/${user}/${repo}/releases/latest`)
+    .then(r => r.ok ? r.json() : r.status === 404 ? null : undefined)
+    .then(r => { release = r; show(); }, () => {});
+}
+</script>
+</body>
+</html>

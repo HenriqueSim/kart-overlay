@@ -1,0 +1,29 @@
+# Your own races: names, lap times, videos and exports. Never publish these.
+/projects/
+/resolve_test/
+/fonts/
+*.pdf
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.m4v
+*.webm
+*.insv
+*.lrv
+
+# Made by the computer, anyone can make them again
+.venv/
+__pycache__/
+*.pyc
+/build/
+/dist/
+/release/
+
+# Settings of this computer
+.claude/
+.vscode/
+.env
+Thumbs.db
+desktop.ini
+.DS_Store
