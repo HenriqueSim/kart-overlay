@@ -42,7 +42,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #1b
 .film svg,.film img{position:absolute;inset:0;width:100%;height:100%;display:block}
 .kerb{height:20px;background:repeating-linear-gradient(100deg,#fff 0 60px,var(--red) 60px 120px)}
 
-.get{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:3px solid var(--ink);margin-top:30px}
+.get{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:3px solid var(--ink);margin-top:30px}
 .get>div{padding:24px 24px 4px 0}
 .get>div+div{padding-left:24px;border-left:1px solid var(--rule)}
 .get p{margin:8px 0 18px;color:var(--soft)}
@@ -152,14 +152,11 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-betwee
     <div><h3>Windows</h3>
       <p><span data-l="pt">Windows 10 ou 11, 64 bits.</span><span data-l="en">Windows 10 or 11, 64-bit.</span></p>
       <a class="dl" data-file="Kart-Overlay-Windows.exe" href="#get"><span data-l="pt">Versão Windows</span><span data-l="en">Windows version</span></a><span class="size"></span></div>
-    <div><h3>Mac M1+</h3>
+    <div><h3>Mac</h3>
       <p><span data-l="pt">M1 ou mais recente, macOS 14 ou superior.</span><span data-l="en">M1 or newer, macOS 14 or later.</span></p>
-      <a class="dl" data-file="Kart-Overlay-Mac-Apple.dmg" href="#get"><span data-l="pt">Versão Mac M1+</span><span data-l="en">Mac M1+ version</span></a><span class="size"></span></div>
-    <div><h3>Mac Intel</h3>
-      <p><span data-l="pt">Macs mais antigos, macOS 14 ou superior.</span><span data-l="en">Older Macs, macOS 14 or later.</span></p>
-      <a class="dl" data-file="Kart-Overlay-Mac-Intel.dmg" href="#get"><span data-l="pt">Versão Mac Intel</span><span data-l="en">Mac Intel version</span></a><span class="size"></span></div>
+      <a class="dl" data-file="Kart-Overlay-Mac-Apple.dmg" href="#get"><span data-l="pt">Versão Mac</span><span data-l="en">Mac version</span></a><span class="size"></span></div>
   </div>
-  <p class="note"><span data-l="pt">Não sabes qual é o teu Mac? Menu Apple &gt; Acerca deste Mac. Se disser "Chip", é Apple. Se disser "Processador", é Intel.</span><span data-l="en">Not sure which Mac you have? Apple menu &gt; About This Mac. "Chip" means Apple, "Processor" means Intel.</span></p>
+  <p class="note"><span data-l="pt">Não sabes qual é o teu Mac? Menu Apple &gt; Acerca deste Mac. Se disser "Chip", dá. Se disser "Processador", é um Mac Intel e ainda não funciona.</span><span data-l="en">Not sure which Mac you have? Apple menu &gt; About This Mac. "Chip" means it works. "Processor" means an Intel Mac, which does not work yet.</span></p>
 </div></section>
 
 <section class="band dark" id="open"><div class="in">
@@ -231,7 +228,7 @@ footer .in{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-betwee
       a.href = off || !home ? '#get' : `${home}/releases/latest/download/${a.dataset.file}`;
       a.nextElementSibling.textContent = off ? w.soon : file ? `${Math.round(file.size / 1e6)} MB` : '';
     }
-    // Windows has one version, so the big button can start it at once; Mac owners choose their chip
+    // the big button starts the Windows download at once; Mac owners first see which Macs work
     $('main').href = here === 'Windows' ? links[0].href : '#get';
   };
   const speak = lang => {

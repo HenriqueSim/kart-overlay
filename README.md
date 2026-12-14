@@ -6,7 +6,7 @@ Everything runs on your own computer.
 ## Download
 **[Get the newest version](../../releases/latest)**, no Python needed.
 - Windows 10 or 11: `Kart-Overlay-Windows.exe`. At the blue warning: **More info**, then **Run anyway**.
-- Mac with an Apple chip: `Kart-Overlay-Mac-Apple.dmg`. Older Mac: `Kart-Overlay-Mac-Intel.dmg`. Needs macOS 14.
+- Mac with an Apple chip (M1 or newer) and macOS 14 or later: `Kart-Overlay-Mac-Apple.dmg`. Intel Macs do not work yet.
   After the warning: System Settings > Privacy & Security > **Open Anyway**.
 
 The app starts with two choices: **Position** and **Lap Timer**.
