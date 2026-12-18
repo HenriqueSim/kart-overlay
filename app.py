@@ -11,7 +11,7 @@ from tkinter import filedialog, messagebox, ttk
 import cv2
 from PIL import Image, ImageTk
 
-from kartpos import chart, line, overlay, project, tower
+from kartpos import chart, line, live, overlay, pick, project, tower
 from kartpos import laps as L
 from kartpos.analyzer import find_events, scan_video
 from kartpos.system import start, ui
@@ -166,12 +166,14 @@ class App(tk.Tk):
         p.pack(side="right", anchor="n", fill="y")
         ttk.Label(p, text="Check every lap", font=ui(13, True)).pack(anchor="w")
         ttk.Label(p, style="Muted.TLabel", wraplength=400, text="Optional. Choose the lap times PDF and the results PDF of "
-                  "the race. From the gaps at the finish the app goes back lap by lap, and knows your position each "
-                  "time you crossed the line.").pack(anchor="w", pady=(2, 8))
+                  "the race, or a recording of the live timing. Then the app knows your position each time you "
+                  "crossed the line.").pack(anchor="w", pady=(2, 8))
         row = ttk.Frame(p)
         row.pack(fill="x")
         self.b_pdf = ttk.Button(row, text="Choose PDFs...", command=self.choose_pdf)
         self.b_pdf.pack(side="left")
+        self.b_live = ttk.Button(row, text="Recording...", command=self.choose_recording)
+        self.b_live.pack(side="left", padx=(6, 0))
         self.l_pdf = ttk.Label(row, style="Muted.TLabel", justify="left")
         self.l_pdf.pack(side="left", padx=10)
         self.c_driver = ttk.Combobox(p, state="disabled", height=20)
@@ -184,7 +186,7 @@ class App(tk.Tk):
         box = ttk.Frame(p)
         box.pack(fill="both", expand=True)
         self.t_laps = ttk.Treeview(box, columns=("what", "at", "pdf", "mine"), show="headings", height=11)
-        for c, text, w in (("what", "Passage", 110), ("at", "In video", 76), ("pdf", "From the PDF", 124), ("mine", "Counted", 84)):
+        for c, text, w in (("what", "Passage", 110), ("at", "In video", 76), ("pdf", "Official", 124), ("mine", "Counted", 84)):
             self.t_laps.heading(c, text=text, anchor="w")
             self.t_laps.column(c, width=w, anchor="w")
         scroll = ttk.Scrollbar(box, command=self.t_laps.yview)
@@ -340,13 +342,15 @@ class App(tk.Tk):
         sheet, rows = self.sheet(), self.lap_rows()
         drivers = sheet.get("drivers", [])
         enable(self.b_pdf, idle and self.video)
+        enable(self.b_live, idle and self.video)
         self.c_driver.configure(values=[f"{d['kart']} - {d['name']}" for d in drivers],
                                 state="readonly" if idle and drivers else "disabled")
         self.c_driver.set("" if not drivers else "Choose your name")
         if drivers and sheet.get("driver") is not None:
             self.c_driver.current(sheet["driver"])
         results = sheet.get("results")
-        self.l_pdf.configure(text="No PDF chosen" if not drivers else "\n".join((
+        self.l_pdf.configure(text="No PDF chosen" if not drivers else "Live timing:\n" + self._short(
+            Path(sheet["pdf"]).stem, 30) if sheet.get("live") else "\n".join((
             "Lap times: " + self._short(Path(sheet.get("pdf", "")).name, 34),
             "Results: " + (self._short(Path(results["pdf"]).name, 34) if results else "missing, so only an estimate"))))
         enable(self.b_laps, idle and sheet.get("driver") is not None and self._position(self.v_start))
@@ -385,10 +389,10 @@ class App(tk.Tk):
         elif not bad and official:
             text, color = f"The count is right at all {len(rows)} passages.", GREEN
         elif not bad:
-            text, color = (f"The count fits the PDF at all {len(rows)} passages." if not close else
-                           f"The count fits the PDF. {close} passage(s) are one place off: worth a look."), GREEN
+            text, color = (f"The count fits the timing at all {len(rows)} passages." if not close else
+                           f"The count fits the timing. {close} passage(s) are one place off: worth a look."), GREEN
         else:
-            text, color = (f"{len(bad)} of {len(rows)} passages do not fit the PDFs. It first goes wrong at: "
+            text, color = (f"{len(bad)} of {len(rows)} passages do not fit the timing. It first goes wrong at: "
                            f"{self.lap_name(bad[0], len(rows)).lower()}."), RED
         self.l_laps.configure(text=text, fg=color)
 
@@ -540,9 +544,27 @@ class App(tk.Tk):
             return None
         return results if results and L.same_race(sheet["drivers"], results) else None
 
+    def choose_recording(self):
+        f = pick.choose(self, self.video, self.duration)
+        if f:
+            self.load_pdfs([f])
+
     def load_pdfs(self, paths):
         """Lap times and results in any order; what a PDF is, is seen from its contents."""
         sheet, results = dict(self.sheet()), None
+        recorded = [p for p in paths if Path(p).suffix.lower() == live.SUFFIX]
+        if recorded:
+            try:
+                drivers = L.read_pdf(recorded[0])
+            except (OSError, ValueError) as e:
+                messagebox.showerror("Live timing", f"{Path(recorded[0]).name}\n{e}")
+                return
+            sheet = {"pdf": str(recorded[0]), "drivers": drivers, "driver": L.known_driver(drivers), "live": True}
+            self._save(sheet=sheet)
+            self.refresh()
+            if sheet["driver"] is not None and self._position(self.v_start):
+                self.check_laps()
+            return
         for path in paths:
             try:
                 found = L.read_results(path)
@@ -574,7 +596,8 @@ class App(tk.Tk):
         sheet = self.sheet()
         if i == sheet.get("driver"):
             return
-        self._save(sheet={"pdf": sheet["pdf"], "drivers": sheet["drivers"], "results": sheet.get("results"), "driver": i})
+        self._save(sheet={"pdf": sheet["pdf"], "drivers": sheet["drivers"], "results": sheet.get("results"),
+                          "live": sheet.get("live"), "driver": i})
         L.remember_driver(sheet["drivers"][i]["name"])
         self.refresh()
 
@@ -602,6 +625,14 @@ class App(tk.Tk):
                     raise RuntimeError("The start/finish line was not found. Open this race in the Lap Timer app, "
                                        "show it where the line is, and check again.")
                 found = [round(guesses[0][0] + s, 3) for s in L.starts(laps)]
+            if sheet.get("live"):
+                session = live.read(sheet["pdf"])
+                result = session.chart(me)
+                if not result:
+                    raise RuntimeError(
+                        "This recording cannot tell positions: " + ("it is not a race." if not session.race else
+                        "it began after the start of the race. Start recording before the race."))
+                return found, result
             result = results and chart.exact(drivers, me, results)
             if result:
                 return found, result
@@ -617,6 +648,14 @@ class App(tk.Tk):
             if not result.official:
                 return ("This is an estimate, " + ("because the results do not show your gap at the finish."
                         if results else "because the results PDF is missing.") + " It can be a place or two off.")
+            if sheet.get("live"):
+                gaps = getattr(result, "gaps", [])
+                if gaps:
+                    from datetime import datetime
+                    return ("The recording lost the connection during the race, at " + ", ".join(
+                        f"{datetime.fromtimestamp(a):%H:%M:%S} for {b - a:.0f} s" for a, b in gaps)
+                        + ". Laps that ended then are missing, so positions after it can be off.")
+                return "Every lap is checked with the live timing. Penalties given after the race are not in it."
             note = " Some penalties could not be read: " + "; ".join(results["other"]) if results["other"] else ""
             return "Every lap is checked with the official results." + note
         self._work("Checking every lap", job, done)
@@ -645,7 +684,7 @@ class App(tk.Tk):
         self.refresh()
         left = sum(r[3] == "bad" for r in self.lap_rows())
         self.l_status.configure(text=(
-            f"{fitted} moment(s) were changed or added. The count now fits the PDF at the line, but when exactly "
+            f"{fitted} moment(s) were changed or added. The count now fits the timing at the line, but when exactly "
             "each pass happened is a guess. They are marked 'fitted' in the editor." if not left else
             f"{left} passage(s) still do not fit, because of overtakes you set yourself. Check those laps in the editor."))
 

@@ -44,7 +44,13 @@ def _text_of(path):
 
 
 def read_pdf(path):
-    """[{'kart', 'name', 'laps'}] for every driver in an Apex Timing lap time sheet."""
+    """[{'kart', 'name', 'laps'}] for every driver in an Apex Timing lap time sheet, or a live recording."""
+    from . import live
+    if Path(path).suffix.lower() == live.SUFFIX:
+        found = live.read(path).drivers()
+        if not found:
+            raise ValueError("Nobody completed a lap in this recording.")
+        return found
     drivers = {}
     driver = None
     for line in _text_of(path):
@@ -72,6 +78,8 @@ def read_results(path):
     winner, penalties included; None for drivers who were lapped or retired.
     other: penalties that are not a number of seconds, as they are written.
     """
+    if Path(path).suffix.lower() != ".pdf":
+        return None
     rows, other, gap, penalties = [], [], 0.0, False
     for line in _text_of(path):
         m = _ROW.match(line)
@@ -138,6 +146,11 @@ def known_driver(drivers):
     except (OSError, ValueError):
         name = None
     found = [i for i, d in enumerate(drivers) if d["name"] == name]
+    if not found and name:
+        # live timing shortens names: HENRIQUE SIMOES is HENRIQUE S. there
+        words = name.split()
+        found = [i for i, d in enumerate(drivers) if (d["name"].split() or [""])[0] == words[0]
+                 and len(d["name"].split()) > 1 and d["name"].split()[-1][0] == words[-1][0]]
     return 0 if len(drivers) == 1 else found[0] if len(found) == 1 else None
 
 

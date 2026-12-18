@@ -30,6 +30,81 @@ def _pdf(path, lines):
     Path(path).write_bytes(out.encode("latin-1"))
 
 
+def _live(tmp, say):
+    """Records a made-up race from a pretend live timing server, and reads it back."""
+    import asyncio
+    import threading
+
+    import websockets
+
+    from kartpos import laps, live
+    head = ('<tr data-id="r0" class="head" data-pos="0"><td data-id="c3" data-type="rk">Rnk</td>'
+            '<td data-id="c4" data-type="no">Kart</td><td data-id="c5" data-type="dr">Driver</td>'
+            '<td data-id="c9" data-type="">Time</td><td data-id="c11" data-type="llp">Last lap</td></tr>')
+    rows = "".join(f'<tr data-id="r{n}" data-pos="{n}"><td class="no"><div data-id="r{n}c4" class="no1">{k}</div></td>'
+                   f'<td data-id="r{n}c5" class="dr">{name}</td><td data-id="r{n}c9" class=""></td>'
+                   f'<td data-id="r{n}c11" class=""></td></tr>' for n, (k, name) in enumerate(
+                       [("7", "TEST D."), ("12", "SECOND K."), ("30", "THIRD K.")], 1))
+    total = {1: 0.0, 2: 0.0, 3: 0.0}
+    # karts 1 and 2 swap places in lap 2; kart 3 is lapped at the end
+    passes = [(1, 5.0, None), (2, 5.4, None), (3, 6.0, None), (1, 60.0, 60.0), (2, 59.9, 59.9), (3, 70, 70),
+              (2, 60.1, 60.1), (1, 60.8, 60.8), (2, 61.0, 61.0), (1, 60.0, 60.0), (3, 75, 75)]
+
+    async def serve(ws):
+        if not hasattr(serve, "once"):
+            serve.once = True
+            await ws.send(f"init|r|\ntitle2||Race 1\ntrack||TEST (1000m)\ngrid||<tbody>{head}{rows}</tbody>")
+            for n, (row, seconds, lap) in enumerate(passes):
+                total[row] += seconds
+                cells = f"r{row}c9||{laps.show(total[row])}\n" + (f"r{row}c11|ti|{laps.show(lap)}\n" if lap else "")
+                await ws.send(cells + f"r{row}|*|{int(seconds * 1000)}|0\n")
+                if n == 6:
+                    break                       # the connection drops: the recorder must come back
+            return
+        await ws.send(f"init|r|\ntitle2||Race 1\ngrid||<tbody>{head}{rows}</tbody>")      # reconnected
+        for row, seconds, lap in passes[7:]:
+            total[row] += seconds
+            await ws.send(f"r{row}c9||{laps.show(total[row])}\nr{row}c11|ti|{laps.show(lap)}\nr{row}|*|0|0\n"
+                          + ("r1|#|1\nr2|#|2\nr3|#|3\n" if row == 3 else ""))
+        await ws.send("init|r|\ntitle2||Race 2\ngrid||<tbody></tbody>")       # the next session, nobody drove
+        await asyncio.sleep(30)
+
+    ready, stop = threading.Event(), threading.Event()
+
+    def server():
+        async def run():
+            async with websockets.serve(serve, "127.0.0.1", 0) as s:
+                server.port = s.sockets[0].getsockname()[1]
+                ready.set()
+                while not stop.is_set():
+                    await asyncio.sleep(0.1)
+        asyncio.run(run())
+    threading.Thread(target=server, daemon=True).start()
+    ready.wait(10)
+    news = []
+    rec = live.Recorder("https://live.apex-timing.com/test/", lambda text, saved: news.append((text, saved)),
+                        folder=tmp / "live", feed=f"ws://127.0.0.1:{server.port}/", awake=True)
+    rec.start()
+    began = time.time()
+    while time.time() - began < 25 and not (news and news[-1][1]):
+        time.sleep(0.2)
+    rec.stop()
+    stop.set()
+    files = list((tmp / "live").glob("*" + live.SUFFIX))
+    say(f"live timing recorded: {len(files)} file(s), last status: {news[-1][0] if news else 'none'}")
+    assert len(files) == 1, files
+    session = live.read(files[0])
+    drivers = session.drivers()
+    assert session.title == "Race 1" and session.lost, (session.title, session.lost)
+    assert [d["name"] for d in drivers] == ["TEST D.", "SECOND K.", "THIRD K."], drivers
+    assert drivers[0]["laps"] == [60.0, 60.8, 60.0] and drivers[2]["laps"] == [70, 75], drivers
+    assert laps.read_pdf(files[0]) == drivers
+    chart = session.chart(0)
+    assert [p.best for p in chart.places] == [1, 1, 2, 1], [p.best for p in chart.places]
+    assert chart.official["rank"] == 1
+    say("live timing read back: lap times and positions right")
+
+
 def steps(tmp, say):
     import cv2
     import numpy as np
@@ -70,6 +145,8 @@ def steps(tmp, say):
     chart.solve(drivers, 0, 2, 1, steps=200)
     assert line.find(video, drivers[0]["laps"])
     say("PDFs read, positions worked out")
+
+    _live(tmp, say)
 
     passages = [FIRST + t for t in laps.starts(drivers[0]["laps"])]
     sheet = {"pdf": str(times), "drivers": drivers, "driver": 0, "passages": passages, "results": result,
@@ -135,7 +212,7 @@ def steps(tmp, say):
         assert program.poll() is None, f"{name} stopped by itself with code {program.returncode}"
         program.terminate()
         program.wait()
-    say("the buttons open both apps")
+    say("the buttons open all the apps")
 
 
 def main(report=None):

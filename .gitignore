@@ -1,5 +1,7 @@
 # Your own races: names, lap times, videos and exports. Never publish these.
 /projects/
+/recordings/
+/recorder.json
 /resolve_test/
 /fonts/
 *.pdf

@@ -14,7 +14,7 @@ a = Analysis(
     pathex=[str(ROOT)],
     datas=[(str(ROOT / "models" / "yolox_s.onnx"), "models"), (str(ROOT / "packaging" / "icon.png"), "packaging"),
            (str(ROOT / "build" / "version.txt"), "."), (str(ROOT / "THIRD-PARTY.md"), ".")],
-    hiddenimports=["app", "editor", "laptimer", "selftest"],
+    hiddenimports=["app", "editor", "laptimer", "recorder", "selftest"],
     excludes=["sympy", "mpmath", "matplotlib", "PyQt5", "PySide6", "IPython"],
 )
 pyz = PYZ(a.pure)

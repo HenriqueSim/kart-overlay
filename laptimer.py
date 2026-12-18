@@ -11,7 +11,7 @@ import cv2
 from PIL import ImageTk
 
 from kartpos import laps as L
-from kartpos import line, overlay, timer_art
+from kartpos import line, live, overlay, pick, timer_art
 from kartpos.player import Player, clock
 from kartpos.system import fonts, ui
 
@@ -128,7 +128,7 @@ class App(tk.Tk):
 
     def _page_times(self, p):
         p.columnconfigure(1, weight=1)
-        for r, text in enumerate(("Race video", "Lap times PDF", "Driver")):
+        for r, text in enumerate(("Race video", "Lap times", "Driver")):
             ttk.Label(p, text=text).grid(row=r, column=0, sticky="w", pady=6, padx=(0, 16))
         self.l_video = ttk.Label(p, style="Muted.TLabel")
         self.l_video.grid(row=0, column=1, sticky="w")
@@ -136,8 +136,10 @@ class App(tk.Tk):
         self.b_video.grid(row=0, column=2)
         self.l_pdf = ttk.Label(p, style="Muted.TLabel")
         self.l_pdf.grid(row=1, column=1, sticky="w")
-        self.b_pdf = ttk.Button(p, text="Choose...", command=self.choose_pdf)
+        self.b_pdf = ttk.Button(p, text="Choose PDF...", command=self.choose_pdf)
         self.b_pdf.grid(row=1, column=2)
+        self.b_live = ttk.Button(p, text="Recording...", command=self.choose_recording)
+        self.b_live.grid(row=1, column=3, padx=(6, 0))
         self.c_driver = ttk.Combobox(p, state="readonly", width=44, height=20)
         self.c_driver.grid(row=2, column=1, sticky="w")
         self.c_driver.bind("<<ComboboxSelected>>", lambda _: self.pick_driver(self.c_driver.current()))
@@ -303,7 +305,7 @@ class App(tk.Tk):
             for w in widgets:
                 w.configure(state="normal" if on else "disabled")
         enable(idle, self.b_video, self.b_open)
-        enable(idle and video, self.b_pdf, self.b_save, self.b_output, self.b_lap)
+        enable(idle and video, self.b_pdf, self.b_live, self.b_save, self.b_output, self.b_lap)
         self.c_driver.configure(state="readonly" if idle and self.drivers else "disabled")
         enable(idle and video and self.laps, self.b_find, self.b_export, self.b_all, self.b_add)
         enable(idle and len(self.guesses) > 1, self.b_next)
@@ -314,7 +316,7 @@ class App(tk.Tk):
             enable(idle, e, x)
         self.l_project.configure(text=self.file.stem if self.file else "choose a video, or open a project")
         self.l_video.configure(text=self.video.name if video else "No video chosen")
-        self.l_pdf.configure(text=Path(self.pdf).name if self.pdf else "No PDF chosen")
+        self.l_pdf.configure(text=Path(self.pdf).name if self.pdf else "No PDF or recording chosen")
         self.c_driver.configure(values=[f"{d['kart']} - {d['name']}" for d in self.drivers])
         if self.driver is None:
             self.c_driver.set("Choose your name" if self.drivers else "")
@@ -395,7 +397,7 @@ class App(tk.Tk):
 
     def open_path(self, path):
         kind = Path(path).suffix.lower()
-        if kind == ".pdf":
+        if kind in (".pdf", live.SUFFIX):
             if self.video:
                 self.load_pdf(path)
         else:
@@ -495,6 +497,11 @@ class App(tk.Tk):
     # ---------- lap times ----------
     def choose_pdf(self):
         f = filedialog.askopenfilename(title="Choose the PDF with the lap times", filetypes=[("PDF", "*.pdf")])
+        if f:
+            self.load_pdf(f)
+
+    def choose_recording(self):
+        f = pick.choose(self, self.video, self.player.duration)
         if f:
             self.load_pdf(f)
 

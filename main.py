@@ -3,6 +3,7 @@
     main.py                      start window
     main.py position [file]      Position app
     main.py laptimer [files]     Lap Timer app
+    main.py recorder [page]      Live timing recorder
     main.py editor video project time
     main.py selftest report.txt  checks that everything in the installed app works
 """
@@ -17,7 +18,8 @@ from kartpos.system import CODE, fit_screen, start, ui
 
 BG, PANEL, OVER, FG, MUTED, RED = "#14141c", "#1f1f2b", "#2d2d3f", "#f2f2f5", "#9a9aab", "#e10600"
 WINDOWS = [("position", "Position", "Shows your position in the race. It finds the overtakes in your video."),
-           ("laptimer", "Lap Timer", "Shows your lap times, with a banner for your best lap.")]
+           ("laptimer", "Lap Timer", "Shows your lap times, with a banner for your best lap."),
+           ("recorder", "Record live timing", "Saves the circuit's live timing, for races without the PDFs.")]
 
 
 class Start(tk.Tk):
@@ -70,6 +72,8 @@ def main(args):
         import app as module
     elif window == "laptimer":
         import laptimer as module
+    elif window == "recorder":
+        import recorder as module
     elif window == "editor":
         import editor as module
     else:

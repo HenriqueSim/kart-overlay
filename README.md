@@ -9,7 +9,7 @@ Everything runs on your own computer.
 - Mac with an Apple chip (M1 or newer) and macOS 14 or later: `Kart-Overlay-Mac-Apple.dmg`. Intel Macs do not work yet.
   After the warning: System Settings > Privacy & Security > **Open Anyway**.
 
-The app starts with two choices: **Position** and **Lap Timer**.
+The app starts with three choices: **Position**, **Lap Timer** and **Record live timing**.
 
 ## Position
 1. Choose the **race video** and type your **starting position**.
@@ -68,9 +68,26 @@ Tabs, left to right:
   reliably.
 - Work is saved per video; **Save as...** and **Open...** work like in the other app.
 
+## Record live timing
+For races without the PDFs. Circuits with Apex Timing show the timing live on a web page, but keep only the last
+few sessions. The recorder saves every session while it runs.
+1. On race day, before the first session, open **Record live timing** at home and press **Start recording**.
+   Leave the computer on. The default page is Palmela's; type another circuit's live timing address if needed.
+2. Every session gets its own file, named after its start time and the circuit's session name ("Race 27").
+3. Later, press **Recording...** where you would choose the PDF, in both apps. The session filmed at the
+   same time as your video is marked.
+
+- Positions are exact: the race clock of every kart at every passage is in the recording, lapped karts too.
+- Start recording before the race starts. A race recorded from the middle gives lap times, but no positions.
+- If the internet drops, the recorder connects again by itself. Laps that ended during the break are missing,
+  and the app says so.
+- Penalties given after the race are not in the live timing.
+- It reads Apex Timing's live page the way your browser does. If they change it, the recorder needs an update.
+
 ## Where your work is kept
-- Windows: `%APPDATA%\Kart Overlay\projects`. Mac: `~/Library/Application Support/Kart Overlay/projects`.
-- From the source code: the `projects` folder here. Git ignores it, because it holds names and lap times.
+- Windows: `%APPDATA%\Kart Overlay`. Mac: `~/Library/Application Support/Kart Overlay`. Projects are in `projects`,
+  live timing recordings in `recordings`.
+- From the source code: the `projects` and `recordings` folders here. Git ignores them: they hold names and lap times.
 
 ## From the source code
     uv venv --python 3.11 .venv
