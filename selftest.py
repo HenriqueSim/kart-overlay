@@ -41,10 +41,12 @@ def _live(tmp, say):
     head = ('<tr data-id="r0" class="head" data-pos="0"><td data-id="c3" data-type="rk">Rnk</td>'
             '<td data-id="c4" data-type="no">Kart</td><td data-id="c5" data-type="dr">Driver</td>'
             '<td data-id="c9" data-type="">Time</td><td data-id="c11" data-type="llp">Last lap</td></tr>')
-    rows = "".join(f'<tr data-id="r{n}" data-pos="{n}"><td class="no"><div data-id="r{n}c4" class="no1">{k}</div></td>'
-                   f'<td data-id="r{n}c5" class="dr">{name}</td><td data-id="r{n}c9" class=""></td>'
-                   f'<td data-id="r{n}c11" class=""></td></tr>' for n, (k, name) in enumerate(
-                       [("7", "TEST D."), ("12", "SECOND K."), ("30", "THIRD K.")], 1))
+    def table(first, third):
+        return "".join(f'<tr data-id="r{first + n}" data-pos="{n}"><td class="no"><div data-id="r{first + n}c4" '
+                       f'class="no1">{k}</div></td><td data-id="r{first + n}c5" class="dr">{name}</td>'
+                       f'<td data-id="r{first + n}c9" class=""></td><td data-id="r{first + n}c11" class=""></td></tr>'
+                       for n, (k, name) in enumerate([("7", "TEST D."), ("12", "SECOND K."), ("30", third)], 1))
+    rows = table(0, "KART 30")                  # the third driver's name is typed in later
     total = {1: 0.0, 2: 0.0, 3: 0.0}
     # karts 1 and 2 swap places in lap 2; kart 3 is lapped at the end
     passes = [(1, 5.0, None), (2, 5.4, None), (3, 6.0, None), (1, 60.0, 60.0), (2, 59.9, 59.9), (3, 70, 70),
@@ -61,11 +63,13 @@ def _live(tmp, say):
                 if n == 6:
                     break                       # the connection drops: the recorder must come back
             return
-        await ws.send(f"init|r|\ntitle2||Race 1\ngrid||<tbody>{head}{rows}</tbody>")      # reconnected
+        # reconnected, and the table comes again with new row numbers and the third driver's name
+        await ws.send(f"init|r|\ntitle2||Race 1\ngrid||<tbody>{head}{table(10, 'THIRD K.')}</tbody>")
         for row, seconds, lap in passes[7:]:
             total[row] += seconds
-            await ws.send(f"r{row}c9||{laps.show(total[row])}\nr{row}c11|ti|{laps.show(lap)}\nr{row}|*|0|0\n"
-                          + ("r1|#|1\nr2|#|2\nr3|#|3\n" if row == 3 else ""))
+            r = row + 10
+            await ws.send(f"r{r}c9||{laps.show(total[row])}\nr{r}c11|ti|{laps.show(lap)}\nr{r}|*|0|0\n"
+                          + ("r11|#|1\nr12|#|2\nr13|#|3\n" if row == 3 else ""))
         await ws.send("init|r|\ntitle2||Race 2\ngrid||<tbody></tbody>")       # the next session, nobody drove
         await asyncio.sleep(30)
 
@@ -103,6 +107,69 @@ def _live(tmp, say):
     assert [p.best for p in chart.places] == [1, 1, 2, 1], [p.best for p in chart.places]
     assert chart.official["rank"] == 1
     say("live timing read back: lap times and positions right")
+
+
+def _speedhive(tmp, say):
+    """Records a made-up Speedhive race, from its grid to the next session, and reads it back."""
+    from kartpos import laps, live
+    event = {"id": "TESTEVNT-1234567", "n": "Test", "dt": "18-12-2026 00:00:00.000", "u": "timer@test",
+             "t": {"n": "Test Track"}, "l": {"ct": "Test", "c": "Nowhere"}}
+    # the first passage is the way from the grid to the line: a total time, 0 laps, no lap time
+    karts = {"1": ["7", "TEST D.", [2.0, 61.0, 60.8, 60.0]], "2": ["12", "SECOND K.", [2.3, 60.5, 61.5, 61.0]],
+             "3": ["30", "THIRD K.", [2.6, 70.0, 75.0]]}
+    done = {i: [] for i in karts}               # passages so far
+    passes = sorted((sum(k[2][:n + 1]), i) for i, k in karts.items() for n in range(len(k[2])))
+
+    def table(sid, name, moving=True):
+        order = sorted(karts, key=lambda i: (-len(done[i]), sum(done[i]), i)) if moving else list(karts)
+        return {"id": sid, "rnNam": name, "gNam": "Final", "rnTp": 0, "l": [
+            {"id": i, "no": karts[i][0], "nam": karts[i][1], "ls": max(0, len(done[i]) - 1) if moving else 0,
+             "lsTm": laps.show(done[i][-1]) if moving and len(done[i]) > 1 else None,
+             "tTm": laps.show(sum(done[i])) if moving and done[i] else None, "pos": str(order.index(i) + 1)}
+            for i in karts]}
+    script = [table("S1", "Race"), table("S1", "Race")]        # the grid, shown twice
+    for n, (_, i) in enumerate(passes):
+        done[i].append(karts[i][2][len(done[i])])
+        script.append(table("S1", "Race"))
+        if n == 3:
+            script.append(OSError("the internet went away"))
+    script.append(table("S2", "Race 2", moving=False))          # the next session: nobody drove
+    calls = []
+
+    def fake(path):
+        if path.startswith("events?"):
+            return {"LiveEvents": [event]}
+        if not path.endswith("/active"):
+            return event
+        answer = script[min(len(calls), len(script) - 1)]
+        calls.append(path)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+    real, live._speedhive = live._speedhive, fake
+    try:
+        news = []
+        rec = live.Recorder("https://speedhive.mylaps.com/livetiming/TESTEVNT-1234567",
+                            lambda text, saved: news.append((text, saved)), folder=tmp / "speedhive", every=0.05)
+        rec.start()
+        began = time.time()
+        while time.time() - began < 30 and not (news and news[-1][1]):
+            time.sleep(0.2)
+        rec.stop()
+    finally:
+        live._speedhive = real
+    files = list((tmp / "speedhive").glob("*" + live.SUFFIX))
+    say(f"speedhive recorded: {len(files)} file(s), last status: {news[-1][0] if news else 'none'}")
+    assert len(files) == 1 and "Final Race" in files[0].name, files
+    session = live.read(files[0])
+    drivers = session.drivers()
+    assert session.race and session.track == "Test Track" and session.lost, (session.kind, session.track, session.lost)
+    assert [d["name"] for d in drivers] == ["TEST D.", "SECOND K.", "THIRD K."], drivers
+    assert [d["laps"] for d in drivers] == [k[2][1:] for k in karts.values()], drivers
+    places = [p.best for p in session.chart(0).places]
+    assert places == [1, 2, 1, 1], places
+    assert [p.best for p in session.chart(1).places] == [2, 1, 2, 2]
+    say("speedhive read back: lap times and positions right")
 
 
 def steps(tmp, say):
@@ -147,6 +214,7 @@ def steps(tmp, say):
     say("PDFs read, positions worked out")
 
     _live(tmp, say)
+    _speedhive(tmp, say)
 
     passages = [FIRST + t for t in laps.starts(drivers[0]["laps"])]
     sheet = {"pdf": str(times), "drivers": drivers, "driver": 0, "passages": passages, "results": result,

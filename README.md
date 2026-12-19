@@ -69,12 +69,15 @@ Tabs, left to right:
 - Work is saved per video; **Save as...** and **Open...** work like in the other app.
 
 ## Record live timing
-For races without the PDFs. Circuits with Apex Timing show the timing live on a web page, but keep only the last
-few sessions. The recorder saves every session while it runs.
-1. On race day, before the first session, open **Record live timing** at home and press **Start recording**.
-   Leave the computer on. The default page is Palmela's; type another circuit's live timing address if needed.
-2. Every session gets its own file, named after its start time and the circuit's session name ("Race 27").
-3. Later, press **Recording...** where you would choose the PDF, in both apps. The session filmed at the
+For races without the PDFs. Many circuits show the timing live on a web page, but keep only the last few
+sessions. The recorder saves every session while it runs. It reads two systems: **Apex Timing** and
+**MYLAPS Speedhive** (the live page of circuits with MYLAPS Orbits).
+1. Before race day, at home, press **Find and test...** and type the circuit's name, its website, or the address
+   of its live timing page. It finds the page and listens to it for 90 seconds, then says whether lap times and
+   the race clock arrive. Press **Use this page**. The default page is Palmela's.
+2. On race day, before the first session, press **Start recording** and leave the computer on.
+3. Every session gets its own file, named after its start time and the circuit's session name ("Race 27").
+4. Later, press **Recording...** where you would choose the PDF, in both apps. The session filmed at the
    same time as your video is marked.
 
 - Positions are exact: the race clock of every kart at every passage is in the recording, lapped karts too.
@@ -82,7 +85,9 @@ few sessions. The recorder saves every session while it runs.
 - If the internet drops, the recorder connects again by itself. Laps that ended during the break are missing,
   and the app says so.
 - Penalties given after the race are not in the live timing.
-- It reads Apex Timing's live page the way your browser does. If they change it, the recorder needs an update.
+- Speedhive: circuits that make a new event every month (Campera does) are followed to the newest one.
+- It reads the live pages the way your browser does. If they change, the recorder needs an update.
+- Lap times PDFs: the Apex Timing sheet and the MYLAPS Orbits sheet (lap times in columns, one block per kart).
 
 ## Where your work is kept
 - Windows: `%APPDATA%\Kart Overlay`. Mac: `~/Library/Application Support/Kart Overlay`. Projects are in `projects`,

@@ -9,4 +9,6 @@
 | PDFium and pypdfium2 | BSD / Apache 2.0 | https://github.com/pypdfium2-team/pypdfium2 |
 | NumPy | BSD | https://numpy.org |
 | Pillow | MIT-CMU | https://python-pillow.org |
+| websockets | BSD 3-Clause | https://github.com/python-websockets/websockets |
+| certifi (list of trusted certificates) | MPL 2.0 | https://github.com/certifi/python-certifi |
 | Python and Tk | PSF / BSD-style | https://python.org |

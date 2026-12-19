@@ -44,7 +44,7 @@ def _text_of(path):
 
 
 def read_pdf(path):
-    """[{'kart', 'name', 'laps'}] for every driver in an Apex Timing lap time sheet, or a live recording."""
+    """[{'kart', 'name', 'laps'}] for every driver in an Apex Timing or MYLAPS Orbits lap time sheet, or a live recording."""
     from . import live
     if Path(path).suffix.lower() == live.SUFFIX:
         found = live.read(path).drivers()
@@ -59,11 +59,76 @@ def read_pdf(path):
             driver = drivers.setdefault((head[1], head[2]), {"kart": head[1], "name": head[2], "laps": []})
         elif driver is not None:
             driver["laps"] += [parse(t) for t in re.findall(rf"(?<![\d:.]){_TIME}(?![\d.:])", line)]
-    found = [d for d in drivers.values() if d["laps"]]
+    found = [d for d in drivers.values() if d["laps"]] or _read_columns(path)
     if not found:
         raise ValueError("No lap times were found in this PDF. It may be a scan, or laid out differently "
-                         "from the Apex Timing sheet. You can type your times in the Edit times tab.")
+                         "from the Apex Timing and MYLAPS sheets. You can type your times in the Edit times tab.")
     return found
+
+
+def _words(path):
+    """Per page, the words with where they are: (x, y, text). A space only splits when it has a width."""
+    import pypdfium2
+    pdf = pypdfium2.PdfDocument(str(path)); pages = []
+    for page in pdf:
+        tp, H = page.get_textpage(), page.get_size()[1]; chars = []
+        for i in range(tp.count_chars()):
+            c = tp.get_text_range(i, 1)
+            if c in "\r\n":
+                continue
+            l, b, r, t = tp.get_charbox(i, loose=True)
+            if c.isspace() and r - l < .5:
+                continue                                   # a zero-width space: a kerning gap, not a space
+            chars.append([l, H - b, r, c])                 # by the baseline: letters of one line share it
+        chars.sort(key=lambda c: (round(c[1]), c[0]))
+        out, cur = [], None
+        for l, y, r, c in chars:
+            if c.isspace():
+                cur = None
+            elif cur and abs(cur[1] - y) < 2 and l - cur[3] < 2.5:
+                cur[2] += c; cur[3] = r
+            else:
+                cur = [l, y, c, r]; out.append(cur)
+        pages.append([(x, y, s) for x, y, s, _ in out])
+    pdf.close(); return pages
+
+def _read_columns(path):
+    """Sheets that list each kart as '(kart) name', then 'lap time [gap]' rows below, in columns (MYLAPS Orbits)."""
+    blocks = []                                           # (page, column x, y, kind, value)
+    for n, ws in enumerate(_words(path)):
+        lines = {}
+        for x, y, s in ws:
+            lines.setdefault(round(y), []).append((x, s))
+        for y, line in lines.items():
+            line.sort()
+            i = 0
+            while i < len(line):
+                x, s = line[i]
+                head = re.fullmatch(r"\((\d+)\)", s)
+                if head:
+                    j = i + 1
+                    while j < len(line) and line[j][0] - line[j - 1][0] < 40 and not re.fullmatch(r"\d+|[+-]?" + _TIME, line[j][1]):
+                        j += 1
+                    blocks.append((n, x, y, "head", (head[1], " ".join(w for _, w in line[i + 1:j]))))
+                    i = j; continue
+                if re.fullmatch(r"\d{1,3}", s) and i + 1 < len(line) and re.fullmatch(_TIME, line[i + 1][1]) \
+                        and line[i + 1][0] - x < 80:
+                    blocks.append((n, x, y, "lap", (int(s), parse(line[i + 1][1]))))
+                    i += 2; continue
+                i += 1
+    # columns: lap numbers and headings that start within 30 points of each other
+    xs = sorted(b[1] for b in blocks); starts = []
+    for x in xs:
+        if not starts or x - starts[-1][-1] > 30: starts.append([x])
+        else: starts[-1].append(x)
+    col = lambda x: max(k for k, s in enumerate(starts) if s[0] - 1 <= x)
+    drivers, cur = [], None
+    for n, x, y, kind, v in sorted(blocks, key=lambda b: (b[0], col(b[1]), b[2])):
+        if kind == "head":
+            cur = {"kart": v[0], "name": v[1], "laps": []}; drivers.append(cur)
+        elif cur is not None and v[0] == len(cur["laps"]) + 1:
+            cur["laps"].append(v[1])
+    return [d for d in drivers if d["laps"]]
 
 
 _ROW = re.compile(rf"^(\d+) (\S+) (.+?) (\d+)(?: ({_TIME})| (\d+) Laps?)?"
